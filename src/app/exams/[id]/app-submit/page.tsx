@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/auth-context";
 import { uploadFile } from "@/lib/firebase-storage";
 import { APP_THEMES, APP_RUBRIC, APP_PASSING_SCORE } from "@/data/grade-1-practical";
+import { RubricGuide } from "@/components/rubric-guide";
 import { Rocket, CheckCircle, Send, Upload } from "lucide-react";
 
 export default function AppSubmitPage() {
@@ -106,18 +107,7 @@ export default function AppSubmitPage() {
       </div>
 
       {/* 채점표 안내 */}
-      <div className="bg-white border border-border rounded-2xl p-5 mb-6">
-        <h3 className="font-bold mb-3">채점표 (100점, {APP_PASSING_SCORE}점 이상 합격)</h3>
-        <ul className="space-y-1.5 text-sm">
-          {APP_RUBRIC.map((r) => (
-            <li key={r.id} className="flex justify-between">
-              <span>{r.label}{r.required && <span className="text-red-500"> (필수)</span>}</span>
-              <span className="font-medium text-muted-foreground">{r.points}점</span>
-            </li>
-          ))}
-        </ul>
-        <p className="text-xs text-muted-foreground mt-3">* 필수 항목(배포·서버 데이터 저장) 미충족 시 총점과 무관하게 불합격됩니다.</p>
-      </div>
+      <RubricGuide rubric={APP_RUBRIC} passingScore={APP_PASSING_SCORE} className="mb-6" />
 
       <div className="bg-white border border-border rounded-2xl p-5 space-y-4">
         <div>

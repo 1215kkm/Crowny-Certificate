@@ -1,4 +1,6 @@
 import type { CertificateGrade } from "./firestore";
+import { PRACTICAL_PASSING_SCORE } from "@/data/grade-2-practical";
+import { CHALLENGE_PASSING_SCORE } from "@/data/grade-special-practical";
 
 export const GRADE_MAP: Record<CertificateGrade, { label: string; color: string }> = {
   GRADE_3: { label: "3급", color: "bg-blue-500" },
@@ -48,11 +50,15 @@ export function getDefaultPassingCriteria(
   grade: CertificateGrade | undefined | null,
   passingScore?: number
 ): string {
-  const s = passingScore ?? (grade === "SPECIAL" ? 60 : 70);
+  // s = 필기 합격점(자격 종류 설정값, 기본 70). 실기 합격점은 채점표 상수(60)를 따른다.
+  const s = passingScore ?? 70;
+  const p = PRACTICAL_PASSING_SCORE;
   switch (grade) {
     case "SPECIAL":
       return [
-        `• 제품 챌린지(실기 단독) 100점 만점 중 ${s}점 이상 시 합격합니다.`,
+        `• 제품 챌린지(실기 단독) 100점 만점 중 ${CHALLENGE_PASSING_SCORE}점 이상이고, 필수 항목(배포·재현성)이 「미충족」이 아니면 합격합니다.`,
+        `• 채점표 항목마다 미충족 0점 · 부분 배점의 절반 · 충족 만점으로 채점합니다. 단계별 기준은 시험 화면의 채점표에 공개합니다.`,
+        `• 홍보는 반응 숫자의 크기가 아니라 실행 증빙과 해석을 채점합니다.`,
         `• 시장조사 → 기획 → 디자인 → 개발 → 배포 → 홍보까지 제품 전 주기를 종합 평가합니다.`,
         ``,
         `[실기 감점 요인]`,
@@ -66,7 +72,8 @@ export function getDefaultPassingCriteria(
       ].join("\n");
     case "GRADE_2":
       return [
-        `• 필기와 실기를 각각 ${s}점 이상 받아야 최종 합격합니다. (두 영역 모두 충족 필요)`,
+        `• 필기 ${s}점 이상, 실기 ${p}점 이상을 모두 받아야 최종 합격합니다.`,
+        `• 실기는 채점표 항목마다 미충족 0점 · 부분 배점의 절반 · 충족 만점으로 채점하며, 필수 항목이 「미충족」이면 불합격입니다.`,
         `• 실기는 AI를 활용한 랜딩페이지/UI 제작 결과물로 평가합니다.`,
         ``,
         `[실기 감점 요인]`,
@@ -79,7 +86,8 @@ export function getDefaultPassingCriteria(
       ].join("\n");
     case "GRADE_1":
       return [
-        `• 필기와 실기를 각각 ${s}점 이상 받아야 최종 합격합니다. (두 영역 모두 충족 필요)`,
+        `• 필기 ${s}점 이상, 실기 ${p}점 이상을 모두 받아야 최종 합격합니다.`,
+        `• 실기는 채점표 항목마다 미충족 0점 · 부분 배점의 절반 · 충족 만점으로 채점하며, 필수 항목이 「미충족」이면 불합격입니다.`,
         `• 실기는 배포된 웹 애플리케이션과 코드로 평가합니다.`,
         ``,
         `[실기 감점 요인]`,

@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>민간자격 등록 할 일</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root {
+    --bg: #f7f5fb; --card: #ffffff; --text: #1f1a2e; --sub: #5b5670; --line: #e7e2f1;
+    --brand1: #7c3aed; --brand2: #ec4899; --brand: #7c3aed;
+    --done-bg: #f0fdf4; --done: #15803d; --warn-bg: #fff7ed; --warn: #c2410c; --me-bg: #f5f3ff;
+    --r-s: 10px; --r-l: 16px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #17141f; --card: #000000; --text: #f4f1fa; --sub: #b4adc6; --line: #2e2840;
+      --brand: #b197fc; --done-bg: #0d2416; --done: #4ade80; --warn-bg: #2a1708; --warn: #fb923c; --me-bg: #1c1530; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: "Pretendard", "Malgun Gothic", sans-serif;
+    font-size: 18px; line-height: 1.75; -webkit-text-size-adjust: 100%; }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 64px 24px 120px; }
+  header { margin-bottom: 56px; }
+  .tag { display: inline-block; font-size: 15px; font-weight: 700; color: #fff; padding: 6px 14px; border-radius: 999px;
+    background: linear-gradient(90deg, var(--brand1), var(--brand2)); }
+  h1 { font-size: 48px; line-height: 1.25; margin: 20px 0 16px; letter-spacing: -0.02em; }
+  h1 em { font-style: normal; background: linear-gradient(90deg, var(--brand1), var(--brand2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lead { font-size: 20px; color: var(--sub); margin: 0; }
+  .progress { margin-top: 32px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-l); padding: 22px 26px; }
+  .progress-top { display: flex; justify-content: space-between; align-items: baseline; font-weight: 700; font-size: 18px; }
+  .progress-top b { font-size: 28px; color: var(--brand); }
+  .bar { height: 12px; background: var(--line); border-radius: 999px; margin-top: 12px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--brand1), var(--brand2)); transition: width .4s ease; }
+
+  section { margin-top: 72px; }
+  h2 { font-size: 34px; line-height: 1.3; margin: 0 0 10px; letter-spacing: -0.01em; display: flex; align-items: center; gap: 14px; }
+  h2 .num { flex: none; width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; font-size: 22px; color: #fff;
+    background: linear-gradient(135deg, var(--brand1), var(--brand2)); }
+  .sec-desc { color: var(--sub); margin: 0 0 28px; font-size: 18px; }
+
+  .alert { background: var(--warn-bg); border: 2px solid var(--warn); border-radius: var(--r-l); padding: 24px 28px; margin-top: 40px; }
+  .alert h3 { margin: 0 0 8px; font-size: 22px; color: var(--warn); }
+  .alert p { margin: 0; }
+
+  .list { display: flex; flex-direction: column; gap: 18px; }
+  .item { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-l); padding: 26px 28px; display: flex; gap: 20px; align-items: flex-start; transition: background .2s, border-color .2s; }
+  .item h3 { margin: 0 0 6px; font-size: 22px; line-height: 1.4; }
+  .item p { margin: 0; color: var(--sub); }
+  .item p + p { margin-top: 8px; }
+  .item .body { flex: 1; min-width: 0; }
+  .item.done-static { background: var(--done-bg); border-color: transparent; }
+  .item.done-static .ic { color: var(--done); font-size: 26px; line-height: 1.3; flex: none; }
+
+  label.item { cursor: pointer; }
+  label.item input { appearance: none; -webkit-appearance: none; flex: none; width: 34px; height: 34px; margin: 2px 0 0; border: 2.5px solid var(--line);
+    border-radius: 10px; background: var(--card); cursor: pointer; display: grid; place-items: center; transition: all .15s; }
+  label.item input::after { content: "✓"; color: #fff; font-size: 22px; font-weight: 800; opacity: 0; }
+  label.item:hover input { border-color: var(--brand); }
+  label.item input:checked { background: linear-gradient(135deg, var(--brand1), var(--brand2)); border-color: transparent; }
+  label.item input:checked::after { opacity: 1; }
+  label.item:has(input:checked) { background: var(--done-bg); border-color: transparent; }
+  label.item:has(input:checked) h3 { text-decoration: line-through; text-decoration-thickness: 2px; color: var(--sub); }
+
+  .step { flex: none; font-size: 15px; font-weight: 800; color: var(--brand); background: var(--me-bg); border-radius: 8px; padding: 2px 10px; margin-bottom: 8px; display: inline-block; }
+  .who { font-size: 14px; font-weight: 700; border-radius: 6px; padding: 1px 8px; margin-left: 8px; vertical-align: 3px; }
+  .who.me { color: var(--brand); background: var(--me-bg); }
+  .who.ai { color: var(--warn); background: var(--warn-bg); }
+
+  .links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 10px 18px; border-radius: var(--r-s); font-size: 16px; font-weight: 700;
+    text-decoration: none; color: #fff; background: linear-gradient(90deg, var(--brand1), var(--brand2)); transition: transform .1s, filter .15s; }
+  .btn:hover { filter: brightness(1.08); }
+  .btn:active { transform: scale(.97); }
+  .btn.ghost { background: var(--card); color: var(--brand); border: 1.5px solid var(--brand); }
+  code { font-family: Consolas, monospace; font-size: .9em; background: var(--me-bg); padding: 2px 7px; border-radius: 6px; word-break: break-all; }
+
+  table { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-l); overflow: hidden; }
+  th, td { text-align: left; padding: 18px 22px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: var(--me-bg); font-size: 16px; }
+  tr:last-child td { border-bottom: 0; }
+  td:first-child { font-weight: 700; white-space: nowrap; }
+
+  .reset { margin-top: 64px; text-align: center; }
+  .reset button { font: inherit; font-size: 15px; color: var(--sub); background: none; border: 1px solid var(--line); border-radius: var(--r-s); padding: 10px 18px; cursor: pointer; }
+  .reset button:hover { color: var(--text); border-color: var(--sub); }
+
+  @media (max-width: 640px) {
+    body { font-size: 17px; }
+    .wrap { padding: 40px 16px 96px; }
+    h1 { font-size: 34px; }
+    h2 { font-size: 26px; }
+    h2 .num { width: 40px; height: 40px; font-size: 19px; }
+    section { margin-top: 56px; }
+    .item { padding: 22px 20px; gap: 16px; }
+    .item h3 { font-size: 20px; }
+    th, td { padding: 14px; }
+    td:first-child { white-space: normal; }
+    .btn { width: 100%; justify-content: center; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <span class="tag">AI 활용능력인증 (AIAT)</span>
+    <h1>민간자격 등록,<br><em>이 순서대로</em> 하시면 됩니다</h1>
+    <p class="lead">Claude가 준비해 둔 것과 직접 하셔야 할 일을 한 장에 모았습니다. 끝낸 일은 체크하세요. 체크는 이 컴퓨터에 저장됩니다.</p>
+    <div class="progress">
+      <div class="progress-top"><span>직접 하실 일 진행</span><span><b id="cnt">0</b> / <span id="tot">0</span></span></div>
+      <div class="bar"><i id="bar"></i></div>
+    </div>
+    <div class="alert">
+      <h3>⚠ 제일 먼저: 고친 문제를 사이트에 올리기</h3>
+      <p>정답 위치·배점을 고친 문제는 아직 사이트에 반영되지 않았습니다. 배포 전에 관리자 화면에서 문제를 다시 넣으면 <b>옛 문제(정답이 ②번에 몰린 버전)</b>가 다시 들어갑니다. 아래 B-1부터 하세요.</p>
+    </div>
+  </header>
+
+  <!-- A. 준비 완료 -->
+  <section>
+    <h2><span class="num">A</span>Claude가 준비해 둔 것</h2>
+    <p class="sec-desc">이미 끝났습니다. 파일은 <code>D:\Crowny-Certificate\docs\민간자격등록</code> 폴더에 있습니다.</p>
+    <div class="list">
+      <div class="item done-static"><span class="ic">✔</span><div class="body">
+        <h3>등록신청서에 넣을 값</h3><p>PQI 신청 화면에 그대로 붙여 넣는 문구 — 자격명, 목적, 직무, 검정방법, 합격기준.</p>
+        <div class="links"><a class="btn ghost" href="01-등록신청서-입력값.md">01-등록신청서-입력값.md 열기</a></div></div></div>
+      <div class="item done-static"><span class="ic">✔</span><div class="body">
+        <h3>자격관리·운영규정 (심사의 핵심 서류)</h3><p>4개 급의 검정기준, 출제기준, 실기 채점표, 수수료, 환불, 운영조직까지 32조. <b>[ ] 칸만 채우면 됩니다.</b></p>
+        <div class="links"><a class="btn ghost" href="02-자격관리운영규정.md">02-자격관리운영규정.md 열기</a></div></div></div>
+      <div class="item done-static"><span class="ic">✔</span><div class="body">
+        <h3>결격사유 확인서 · 재산목록 서식</h3><p>체크·서명만 하면 되는 서식과, 사무실·서버·결제 등 검정시설 목록.</p>
+        <div class="links"><a class="btn ghost" href="03-결격사유-확인서.md">03-결격사유-확인서.md</a><a class="btn ghost" href="04-재산목록.md">04-재산목록.md</a></div></div></div>
+      <div class="item done-static"><span class="ic">✔</span><div class="body">
+        <h3>급수별 문제지 PDF 4개</h3><p>3급·2급·1급·특급 — 필기 40문항, 실기 과제, 채점표, 정답·해설. 정답이 들어 있어 GitHub에는 올라가지 않게 해 뒀습니다.</p>
+        <div class="links"><a class="btn ghost" href="문제지/AIAT-3급-문제지.pdf">3급</a><a class="btn ghost" href="문제지/AIAT-2급-문제지.pdf">2급</a><a class="btn ghost" href="문제지/AIAT-1급-문제지.pdf">1급</a><a class="btn ghost" href="문제지/AIAT-특급-문제지.pdf">특급</a></div></div></div>
+      <div class="item done-static"><span class="ic">✔</span><div class="body">
+        <h3>시험 문제 고침 (코드만, 사이트 반영 전)</h3>
+        <p>정답이 한 번호에 몰려 있던 것 → ①~④ 각 10개씩 고르게. 3급은 "전부 ②"로 찍으면 80점 합격이던 상태였습니다.</p>
+        <p>배점 합계 102·99·98점 → 전 급 정확히 100점. 홈페이지의 "민간자격 등록 기반" 문구 → "등록 준비 중"으로 수정.</p></div></div>
+    </div>
+  </section>
+
+  <!-- B. 사이트 정리 -->
+  <section>
+    <h2><span class="num">B</span>사이트 먼저 정리하기</h2>
+    <p class="sec-desc">신청 전에 끝내 두면 좋은 것. 정답 공개 상태로 심사받지 않도록.</p>
+    <div class="list">
+      <label class="item"><input type="checkbox" data-k="b1"><div class="body">
+        <span class="step">B-1</span><span class="who ai">Claude에게 말하기</span>
+        <h3>"커밋하고 배포해" 라고 말하기</h3>
+        <p>고친 문제와 문구가 사이트(kaiat.co.kr)에 올라갑니다. "전체 삭제 버튼도 넣어줘"를 같이 말하면 B-3이 훨씬 빨라집니다.</p></div></label>
+      <label class="item"><input type="checkbox" data-k="b2"><div class="body">
+        <span class="step">B-2</span><span class="who me">직접</span>
+        <h3>GitHub 레포를 비공개(Private)로 바꾸기</h3>
+        <p>지금은 공개 상태라 전 급수 문제와 정답을 누구나 볼 수 있습니다. 설정 맨 아래 Danger Zone → <b>Change visibility</b> → Private. 사이트 배포는 그대로 됩니다.</p>
+        <div class="links"><a class="btn" href="https://github.com/1215kkm/Crowny-Certificate/settings" target="_blank" rel="noopener">GitHub 설정 열기</a></div></div></label>
+      <label class="item"><input type="checkbox" data-k="b3"><div class="body">
+        <span class="step">B-3</span><span class="who me">직접 · 배포 후</span>
+        <h3>관리자 화면에서 시험 문제 새로 넣기</h3>
+        <p>시험 관리 → 시험 줄의 「문제 관리」 → 기존 문항 삭제(0개 될 때까지) → 「○급 기본 문제 40개 불러오기」 → 「등록된 문항: 40개」 확인. 3급·2급·1급·특급 시험마다 반복.</p>
+        <div class="links"><a class="btn" href="https://kaiat.co.kr/admin/exams" target="_blank" rel="noopener">관리자 · 시험 관리 열기</a></div></div></label>
+    </div>
+  </section>
+
+  <!-- C. 정할 것 -->
+  <section>
+    <h2><span class="num">C</span>신청 전에 정할 것</h2>
+    <p class="sec-desc">정해서 운영규정의 [ ] 칸에 적으면 됩니다. 모르겠으면 Claude에게 물어보세요.</p>
+    <table>
+      <thead><tr><th>정할 것</th><th>지금 상태 · 왜 정해야 하나</th></tr></thead>
+      <tbody>
+        <tr><td>신청 명의</td><td>개인사업자 / 법인. 사업자등록증 상호와 운영규정 기관명이 글자까지 같아야 합니다. 사이트 표기는 "AI 역량평가원".</td></tr>
+        <tr><td>기관 영문명</td><td>"KAIAT"의 K가 <b>Korea</b>. "국가·공인·한국"처럼 국가자격으로 오해될 이름은 반려될 수 있어 바꾸는 것을 추천합니다. 자격명은 "AI 활용능력인증(AIAT)"이라 문제없습니다.</td></tr>
+        <tr><td>급수별 응시료</td><td>지금 정해진 것은 3급 19,000원 기본값뿐. 자격증 발급비 35,000원, 재발급 19,000원.</td></tr>
+        <tr><td>3급 실습</td><td>README에는 "객관식 + 실습 2개", 실제 사이트는 필기만. 운영규정은 실제대로 필기만 적었습니다.</td></tr>
+        <tr><td>운영 인원</td><td>검정위원·운영 담당 인원수와 대표자 성명 (운영규정 제26조).</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- D. 서류 -->
+  <section>
+    <h2><span class="num">D</span>서류 모으기</h2>
+    <p class="sec-desc">본인 인증이 필요해서 Claude가 대신 발급할 수 없는 것들입니다.</p>
+    <div class="list">
+      <label class="item"><input type="checkbox" data-k="d1"><div class="body">
+        <span class="step">D-1</span><span class="who me">직접</span>
+        <h3>운영규정 [ ] 칸 채워서 PDF로 저장</h3>
+        <p>02-자격관리운영규정.md 내용을 한글·워드에 붙여 넣고, C에서 정한 값을 채운 뒤 PDF로 저장.</p>
+        <div class="links"><a class="btn ghost" href="02-자격관리운영규정.md">운영규정 열기</a></div></div></label>
+      <label class="item"><input type="checkbox" data-k="d2"><div class="body">
+        <span class="step">D-2</span><span class="who me">직접</span>
+        <h3>사업자등록증 발급 (홈택스)</h3>
+        <p>없으면 먼저 사업자등록 신청 — 업태 교육서비스업, 보통 1~3일 걸립니다.</p>
+        <div class="links"><a class="btn" href="https://hometax.go.kr" target="_blank" rel="noopener">홈택스 열기</a></div></div></label>
+      <label class="item"><input type="checkbox" data-k="d3"><div class="body">
+        <span class="step">D-3</span><span class="who me">직접</span>
+        <h3>대표자 주민등록초본 발급 (정부24)</h3>
+        <p>법인이면 초본 대신 법인등기부등본.</p>
+        <div class="links"><a class="btn" href="https://www.gov.kr" target="_blank" rel="noopener">정부24 열기</a></div></div></label>
+      <label class="item"><input type="checkbox" data-k="d4"><div class="body">
+        <span class="step">D-4</span><span class="who me">직접</span>
+        <h3>결격사유 확인서 서명 → 스캔</h3>
+        <p>출력해서 □ 체크, 등록기준지(본적)·서명 적고 스캔.</p>
+        <div class="links"><a class="btn ghost" href="03-결격사유-확인서.md">확인서 열기</a></div></div></label>
+      <label class="item"><input type="checkbox" data-k="d5"><div class="body">
+        <span class="step">D-5</span><span class="who me">직접</span>
+        <h3>재산목록 채우기 + 사무실 임대차계약서 사본</h3>
+        <p>사무실 주소·면적, 도메인을 적고 임대차계약서(자가면 건물등기부) 사본을 준비.</p>
+        <div class="links"><a class="btn ghost" href="04-재산목록.md">재산목록 열기</a></div></div></label>
+    </div>
+  </section>
+
+  <!-- E. 신청 -->
+  <section>
+    <h2><span class="num">E</span>PQI에 신청하기</h2>
+    <p class="sec-desc">신청은 <b>매월 1일~20일</b>에만 받습니다. 신청 수수료는 없고, 처리에 약 3개월 걸립니다.</p>
+    <div class="list">
+      <label class="item"><input type="checkbox" data-k="e1"><div class="body">
+        <span class="step">E-1</span><span class="who me">직접</span>
+        <h3>민간자격정보서비스(PQI) 회원가입</h3>
+        <p>공동인증서가 필요합니다.</p>
+        <div class="links"><a class="btn" href="https://www.pqi.or.kr" target="_blank" rel="noopener">PQI 열기</a></div></div></label>
+      <label class="item"><input type="checkbox" data-k="e2"><div class="body">
+        <span class="step">E-2</span><span class="who me">직접</span>
+        <h3>신규 등록 신청서 작성</h3>
+        <p>01-등록신청서-입력값.md 의 문구를 칸마다 붙여 넣기. 주무부처는 과학기술정보통신부.</p>
+        <div class="links"><a class="btn ghost" href="01-등록신청서-입력값.md">입력값 열기</a></div></div></label>
+      <label class="item"><input type="checkbox" data-k="e3"><div class="body">
+        <span class="step">E-3</span><span class="who me">직접</span>
+        <h3>서류 첨부하고 제출</h3>
+        <p>운영규정 PDF · 사업자등록증 · 초본 · 결격사유 확인서 · 재산목록 + 임대차계약서. 문제지 PDF는 참고 자료로 첨부.</p></div></label>
+    </div>
+  </section>
+
+  <!-- F. 승인 후 -->
+  <section>
+    <h2><span class="num">F</span>승인된 뒤</h2>
+    <p class="sec-desc">보완 요청이 오면 그 내용을 Claude에게 보여 주세요. 같이 고칩니다.</p>
+    <div class="list">
+      <label class="item"><input type="checkbox" data-k="f1"><div class="body">
+        <span class="step">F-1</span><span class="who me">직접</span>
+        <h3>등록면허세 내고 등록증 출력</h3>
+        <p>위택스에서 납부. 사무실 소재지 인구에 따라 약 4,500~40,500원, 매년 1월에 다시 나옵니다.</p>
+        <div class="links"><a class="btn" href="https://www.wetax.go.kr" target="_blank" rel="noopener">위택스 열기</a></div></div></label>
+      <label class="item"><input type="checkbox" data-k="f2"><div class="body">
+        <span class="step">F-2</span><span class="who ai">Claude에게 말하기</span>
+        <h3>"등록번호 사이트에 넣어줘" 라고 말하기</h3>
+        <p>푸터·자격증에 등록번호, 기관명, 비용·환불 기준, "국가공인 자격이 아닙니다" 문구를 넣습니다. 그 전까지는 지금의 "등록 준비 중" 문구를 유지하세요.</p></div></label>
+    </div>
+  </section>
+
+  <div class="reset"><button type="button" id="reset">체크 모두 지우기</button></div>
+</div>
+
+<script>
+  const KEY = "aiat-reg-checks";
+  const boxes = [...document.querySelectorAll('input[type=checkbox][data-k]')];
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
+  const render = () => {
+    const n = boxes.filter(b => b.checked).length;
+    document.getElementById("cnt").textContent = n;
+    document.getElementById("tot").textContent = boxes.length;
+    document.getElementById("bar").style.width = (n / boxes.length * 100) + "%";
+  };
+  boxes.forEach(b => {
+    b.checked = !!saved[b.dataset.k];
+    b.addEventListener("change", () => {
+      saved[b.dataset.k] = b.checked;
+      try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {}
+      render();
+    });
+  });
+  document.getElementById("reset").addEventListener("click", () => {
+    boxes.forEach(b => b.checked = false); saved = {};
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    render();
+  });
+  render();
+</script>
+</body>
+</html>
