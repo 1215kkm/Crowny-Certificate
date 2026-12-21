@@ -8,9 +8,11 @@ import { GRADE_SPECIAL_QUESTIONS } from "@/data/grade-special-questions";
 /**
  * 시험 문제 시드 API
  * POST /api/admin/seed-questions
- * Body: { examId: string, grade?: 2 | 3 }  (grade 미지정 시 3)
+ * Body: { examId: string, grade?: 1 | 2 | 3 | "special", replace?: boolean }  (grade 미지정 시 3)
  *
  * 관리자 인증 필요. 지정된 시험의 questions 서브컬렉션에 문제를 일괄 등록합니다.
+ * replace: true 이면 기존 문항을 exams/{id}/questionArchive 로 옮겨 보관한 뒤 새 문제은행으로 교체합니다.
+ * (기존 응시 기록이 참조하던 문항을 잃지 않도록 삭제 대신 보관)
  */
 export async function POST(request: Request) {
   try {
@@ -37,7 +39,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const { examId, grade } = await request.json();
+    const { examId, grade, replace } = await request.json();
 
     if (!examId) {
       return NextResponse.json(
@@ -64,30 +66,47 @@ export async function POST(request: Request) {
       );
     }
 
-    // 기존 문제 존재 여부 확인
-    const existingQuestions = await adminDb
-      .collection("exams")
-      .doc(examId)
-      .collection("questions")
-      .limit(1)
-      .get();
-
-    if (!existingQuestions.empty) {
-      return NextResponse.json(
-        {
-          error:
-            "이미 문제가 등록된 시험입니다. 기존 문제를 삭제한 후 다시 시도해주세요.",
-        },
-        { status: 409 }
-      );
-    }
-
-    // Firestore 배치 쓰기 (500개 제한이 있으므로 40개는 한 배치로 처리 가능)
-    const batch = adminDb.batch();
     const questionsRef = adminDb
       .collection("exams")
       .doc(examId)
       .collection("questions");
+
+    // 기존 문제 존재 여부 확인
+    const existingQuestions = await questionsRef.get();
+    let archivedCount = 0;
+
+    if (!existingQuestions.empty) {
+      if (replace !== true) {
+        return NextResponse.json(
+          {
+            error:
+              "이미 문제가 등록된 시험입니다. 「문제은행 교체」로 기존 문항을 보관하고 새로 등록하세요.",
+            existingCount: existingQuestions.size,
+          },
+          { status: 409 }
+        );
+      }
+
+      // 기존 문항을 보관 컬렉션으로 옮긴 뒤 삭제 (배치당 400 작업 이내로 나눔)
+      const archiveRef = adminDb
+        .collection("exams")
+        .doc(examId)
+        .collection("questionArchive");
+      const archivedAt = new Date();
+      const docs = existingQuestions.docs;
+      for (let i = 0; i < docs.length; i += 200) {
+        const moveBatch = adminDb.batch();
+        for (const d of docs.slice(i, i + 200)) {
+          moveBatch.set(archiveRef.doc(d.id), { ...d.data(), archivedAt });
+          moveBatch.delete(d.ref);
+        }
+        await moveBatch.commit();
+      }
+      archivedCount = docs.length;
+    }
+
+    // Firestore 배치 쓰기 (500개 제한 — 급당 100문항은 한 배치로 처리 가능)
+    const batch = adminDb.batch();
 
     const now = new Date();
 
@@ -109,7 +128,11 @@ export async function POST(request: Request) {
     await batch.commit();
 
     return NextResponse.json({
-      message: `${QUESTIONS.length}개의 문제가 성공적으로 등록되었습니다.`,
+      message:
+        archivedCount > 0
+          ? `기존 문항 ${archivedCount}개를 보관하고, 새 문제 ${QUESTIONS.length}개를 등록했습니다.`
+          : `${QUESTIONS.length}개의 문제가 성공적으로 등록되었습니다.`,
+      archivedCount,
       questionCount: QUESTIONS.length,
       totalPoints: QUESTIONS.reduce((sum, q) => sum + q.points, 0),
     });

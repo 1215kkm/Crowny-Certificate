@@ -593,7 +593,7 @@ export default function ExamTakePage() {
                           {item.points}점
                         </span>
                       </div>
-                      <p className="font-bold mb-3">{item.content}</p>
+                      <p className="font-bold mb-3 whitespace-pre-wrap break-words">{item.content}</p>
                       <div className="space-y-2">
                         {item.options.map((opt, optIdx) => {
                           const isCorrectOpt = item.correctAnswer === optIdx;
@@ -739,7 +739,7 @@ export default function ExamTakePage() {
                   {question.type === "MULTIPLE_CHOICE" ? "객관식" : question.type}
                 </span>
               </div>
-              <h2 className="text-lg font-bold mb-6 leading-relaxed">
+              <h2 className="text-lg font-bold mb-6 leading-relaxed whitespace-pre-wrap break-words">
                 {question.content}
               </h2>
               <div className="space-y-3">

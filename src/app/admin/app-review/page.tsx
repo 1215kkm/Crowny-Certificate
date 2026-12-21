@@ -7,6 +7,8 @@ import { type AppSubmissionDoc } from "@/lib/firestore";
 import { adminUpdate, adminList } from "@/lib/admin-api";
 import { formatTimestamp } from "@/lib/grade-utils";
 import { APP_RUBRIC, APP_PASSING_SCORE, getAppThemeById } from "@/data/grade-1-practical";
+import { computeRubric, levelsFromScores, type RubricLevel } from "@/lib/rubric";
+import { RubricScorer, GradeSaveButton } from "@/components/admin/rubric-scorer";
 
 type Row = AppSubmissionDoc & { id: string };
 
@@ -15,7 +17,7 @@ export default function AdminAppReviewPage() {
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [checks, setChecks] = useState<Record<string, Record<string, boolean>>>({});
+  const [levels, setLevels] = useState<Record<string, Record<string, RubricLevel | undefined>>>({});
   const [feedbackInput, setFeedbackInput] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState<string | null>(null);
 
@@ -38,23 +40,18 @@ export default function AdminAppReviewPage() {
     fetchData();
   }, [isAdmin, authLoading]);
 
-  const toggleCheck = (rowId: string, itemId: string) => {
-    setChecks((prev) => ({
+  const rowLevels = (row: Row) => levels[row.id] ?? levelsFromScores(APP_RUBRIC, row.scores);
+
+  const setLevel = (row: Row, itemId: string, lv: RubricLevel) =>
+    setLevels((prev) => ({
       ...prev,
-      [rowId]: { ...(prev[rowId] || {}), [itemId]: !(prev[rowId]?.[itemId]) },
+      [row.id]: { ...(prev[row.id] ?? levelsFromScores(APP_RUBRIC, row.scores)), [itemId]: lv },
     }));
-  };
 
-  const computeTotal = (rowId: string) =>
-    APP_RUBRIC.reduce((sum, r) => sum + (checks[rowId]?.[r.id] ? r.points : 0), 0);
-
-  const handleGrade = async (rowId: string) => {
-    const rowChecks = checks[rowId] || {};
-    const total = computeTotal(rowId);
-    const requiredOk = APP_RUBRIC.filter((r) => r.required).every((r) => rowChecks[r.id]);
-    const passed = total >= APP_PASSING_SCORE && requiredOk;
-    const scores: Record<string, number> = {};
-    APP_RUBRIC.forEach((r) => { scores[r.id] = rowChecks[r.id] ? r.points : 0; });
+  const handleGrade = async (row: Row) => {
+    const rowId = row.id;
+    const { scores, total, passed, missing } = computeRubric(APP_RUBRIC, rowLevels(row), APP_PASSING_SCORE);
+    if (missing > 0) return;
 
     setSaving(rowId);
     try {
@@ -101,7 +98,7 @@ export default function AdminAppReviewPage() {
         <div className="space-y-3">
           {rows.map((r) => {
             const theme = getAppThemeById(r.themeId);
-            const total = computeTotal(r.id);
+            const { missing } = computeRubric(APP_RUBRIC, rowLevels(r), APP_PASSING_SCORE);
             return (
               <div key={r.id} className="border border-border rounded-xl overflow-hidden">
                 <button onClick={() => setExpandedId(expandedId === r.id ? null : r.id)} className="w-full flex items-center justify-between p-4 hover:bg-muted/50 text-left">
@@ -125,42 +122,19 @@ export default function AdminAppReviewPage() {
                     </div>
 
                     <div className="border-t border-border pt-4">
-                      <div className="font-bold text-sm mb-2">채점표 (체크 시 배점 부여) — 현재 합계: <span className="text-primary">{total}점</span></div>
-                      <div className="space-y-2">
-                        {APP_RUBRIC.map((item) => {
-                          const checked = checks[r.id]?.[item.id] ?? (r.scores ? (r.scores[item.id] ?? 0) > 0 : false);
-                          return (
-                            <label key={item.id} className="flex items-center gap-2 text-sm cursor-pointer">
-                              <input
-                                type="checkbox"
-                                checked={checked}
-                                onChange={() => {
-                                  // 최초 토글 시 기존 저장값으로 초기화
-                                  if (!checks[r.id]) {
-                                    const init: Record<string, boolean> = {};
-                                    APP_RUBRIC.forEach((it) => { init[it.id] = r.scores ? (r.scores[it.id] ?? 0) > 0 : false; });
-                                    setChecks((prev) => ({ ...prev, [r.id]: { ...init, [item.id]: !init[item.id] } }));
-                                  } else {
-                                    toggleCheck(r.id, item.id);
-                                  }
-                                }}
-                              />
-                              <span>{item.label} <span className="text-muted-foreground">({item.points}점)</span>{item.required && <span className="text-red-500"> *필수</span>}</span>
-                            </label>
-                          );
-                        })}
-                      </div>
+                      <RubricScorer
+                        rubric={APP_RUBRIC}
+                        levels={rowLevels(r)}
+                        passingScore={APP_PASSING_SCORE}
+                        onChange={(itemId, lv) => setLevel(r, itemId, lv)}
+                      />
                       <input
                         value={feedbackInput[r.id] ?? (r.feedback ?? "")}
                         onChange={(e) => setFeedbackInput((p) => ({ ...p, [r.id]: e.target.value }))}
                         placeholder="피드백 (선택)"
                         className="w-full mt-3 px-3 py-2 border border-border rounded-lg text-sm"
                       />
-                      <div className="flex justify-end mt-3">
-                        <button onClick={() => handleGrade(r.id)} disabled={saving === r.id} className="bg-primary text-white px-5 py-2 rounded-lg text-sm font-medium hover:bg-primary-dark transition disabled:opacity-50">
-                          {saving === r.id ? "저장 중..." : "채점 저장"}
-                        </button>
-                      </div>
+                      <GradeSaveButton missing={missing} saving={saving === r.id} onSave={() => handleGrade(r)} />
                     </div>
                   </div>
                 )}

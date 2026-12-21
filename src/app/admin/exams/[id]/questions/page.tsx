@@ -142,13 +142,11 @@ export default function AdminQuestionsPage() {
     }
   };
 
-  const handleSeed = async () => {
-    if (
-      !confirm(
-        `${gradeLabel} 기본 문제 40문항(객관식·100점)을 이 시험에 일괄 등록합니다.\n이미 문항이 있으면 등록되지 않습니다. 계속하시겠습니까?`
-      )
-    )
-      return;
+  const handleSeed = async (replace = false) => {
+    const message = replace
+      ? `지금 등록된 문항 ${questions.length}개를 보관함으로 옮기고, ${gradeLabel} 기본 문제은행 100문항으로 교체합니다.\n보관된 문항은 지워지지 않지만, 이 화면과 응시 화면에서는 더 이상 쓰이지 않습니다.\n예전 응시 기록의 문항별 풀이 화면에는 옛 문항이 보이지 않을 수 있습니다. 계속하시겠습니까?`
+      : `${gradeLabel} 기본 문제은행 100문항(객관식)을 이 시험에 일괄 등록합니다.\n응시자에게는 시험 관리의 「출제 문항 수」만큼 무작위로 출제됩니다. 계속하시겠습니까?`;
+    if (!confirm(message)) return;
     setSeeding(true);
     try {
       const { getFirebaseAuth } = await import("@/lib/firebase");
@@ -159,7 +157,7 @@ export default function AdminQuestionsPage() {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ examId, grade: examGrade }),
+        body: JSON.stringify({ examId, grade: examGrade, replace }),
       });
       const data = await res.json();
       if (res.ok) {
@@ -257,11 +255,20 @@ export default function AdminQuestionsPage() {
         <div className="flex gap-2">
           {questions.length === 0 && canSeed && (
             <button
-              onClick={handleSeed}
+              onClick={() => handleSeed(false)}
               disabled={seeding}
               className="border border-primary text-primary px-4 py-2 rounded-lg text-sm font-medium hover:bg-primary/5 transition disabled:opacity-50"
             >
-              {seeding ? "등록 중..." : `${gradeLabel} 기본 문제 40개 불러오기`}
+              {seeding ? "등록 중..." : `${gradeLabel} 기본 문제 100개 불러오기`}
+            </button>
+          )}
+          {questions.length > 0 && canSeed && (
+            <button
+              onClick={() => handleSeed(true)}
+              disabled={seeding}
+              className="border border-border text-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-muted transition disabled:opacity-50"
+            >
+              {seeding ? "교체 중..." : `${gradeLabel} 문제은행 100개로 교체`}
             </button>
           )}
           <button
@@ -457,16 +464,16 @@ export default function AdminQuestionsPage() {
           {canSeed ? (
             <>
               <p className="mb-4 text-sm">
-                <strong>&quot;{gradeLabel} 기본 문제 40개 불러오기&quot;</strong>로 내장된 문제은행을 한 번에 등록할 수 있습니다.
+                <strong>&quot;{gradeLabel} 기본 문제 100개 불러오기&quot;</strong>로 내장된 문제은행을 한 번에 등록할 수 있습니다.
                 <br />
                 직접 만들려면 <strong>&quot;+ 새 문항 추가&quot;</strong>를 클릭하세요.
               </p>
               <button
-                onClick={handleSeed}
+                onClick={() => handleSeed(false)}
                 disabled={seeding}
                 className="bg-primary text-white px-5 py-2.5 rounded-lg text-sm font-medium hover:bg-primary-dark transition disabled:opacity-50"
               >
-                {seeding ? "등록 중..." : `${gradeLabel} 기본 문제 40개 불러오기`}
+                {seeding ? "등록 중..." : `${gradeLabel} 기본 문제 100개 불러오기`}
               </button>
             </>
           ) : (
@@ -510,7 +517,7 @@ export default function AdminQuestionsPage() {
                     </button>
                   </div>
                 </div>
-                <p className="font-medium mb-2">{q.content}</p>
+                <p className="font-medium mb-2 whitespace-pre-wrap break-words">{q.content}</p>
                 {q.type === "MULTIPLE_CHOICE" && q.options.length > 0 && (
                   <div className="ml-4 space-y-1">
                     {q.options.map((opt, optIdx) => (

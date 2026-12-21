@@ -7,6 +7,8 @@ import { type SpecialSubmissionDoc } from "@/lib/firestore";
 import { adminUpdate, adminList } from "@/lib/admin-api";
 import { formatTimestamp } from "@/lib/grade-utils";
 import { CHALLENGE_RUBRIC, CHALLENGE_PASSING_SCORE, LIFECYCLE_STAGES } from "@/data/grade-special-practical";
+import { computeRubric, levelsFromScores, type RubricLevel } from "@/lib/rubric";
+import { RubricScorer, GradeSaveButton } from "@/components/admin/rubric-scorer";
 
 type Row = SpecialSubmissionDoc & { id: string };
 
@@ -15,7 +17,7 @@ export default function AdminChallengeReviewPage() {
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [checks, setChecks] = useState<Record<string, Record<string, boolean>>>({});
+  const [levels, setLevels] = useState<Record<string, Record<string, RubricLevel | undefined>>>({});
   const [feedbackInput, setFeedbackInput] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState<string | null>(null);
 
@@ -35,16 +37,18 @@ export default function AdminChallengeReviewPage() {
     fetchData();
   }, [isAdmin, authLoading]);
 
-  const computeTotal = (rowId: string) =>
-    CHALLENGE_RUBRIC.reduce((sum, r) => sum + (checks[rowId]?.[r.id] ? r.points : 0), 0);
+  const rowLevels = (row: Row) => levels[row.id] ?? levelsFromScores(CHALLENGE_RUBRIC, row.scores);
 
-  const handleGrade = async (rowId: string) => {
-    const rowChecks = checks[rowId] || {};
-    const total = computeTotal(rowId);
-    const requiredOk = CHALLENGE_RUBRIC.filter((r) => r.required).every((r) => rowChecks[r.id]);
-    const passed = total >= CHALLENGE_PASSING_SCORE && requiredOk;
-    const scores: Record<string, number> = {};
-    CHALLENGE_RUBRIC.forEach((r) => { scores[r.id] = rowChecks[r.id] ? r.points : 0; });
+  const setLevel = (row: Row, itemId: string, lv: RubricLevel) =>
+    setLevels((prev) => ({
+      ...prev,
+      [row.id]: { ...(prev[row.id] ?? levelsFromScores(CHALLENGE_RUBRIC, row.scores)), [itemId]: lv },
+    }));
+
+  const handleGrade = async (row: Row) => {
+    const rowId = row.id;
+    const { scores, total, passed, missing } = computeRubric(CHALLENGE_RUBRIC, rowLevels(row), CHALLENGE_PASSING_SCORE);
+    if (missing > 0) return;
     setSaving(rowId);
     try {
       await adminUpdate(["specialSubmissions", rowId], {
@@ -84,7 +88,7 @@ export default function AdminChallengeReviewPage() {
       ) : (
         <div className="space-y-3">
           {rows.map((r) => {
-            const total = computeTotal(r.id);
+            const { missing } = computeRubric(CHALLENGE_RUBRIC, rowLevels(r), CHALLENGE_PASSING_SCORE);
             return (
               <div key={r.id} className="border border-border rounded-xl overflow-hidden">
                 <button onClick={() => setExpandedId(expandedId === r.id ? null : r.id)} className="w-full flex items-center justify-between p-4 hover:bg-muted/50 text-left">
@@ -117,32 +121,14 @@ export default function AdminChallengeReviewPage() {
 
                     {/* 채점 */}
                     <div className="border-t border-border pt-3">
-                      <div className="font-bold mb-2">채점표 — 현재 합계: <span className="text-primary">{total}점</span></div>
-                      <div className="space-y-2">
-                        {CHALLENGE_RUBRIC.map((item) => {
-                          const checked = checks[r.id]?.[item.id] ?? (r.scores ? (r.scores[item.id] ?? 0) > 0 : false);
-                          return (
-                            <label key={item.id} className="flex items-center gap-2 cursor-pointer">
-                              <input type="checkbox" checked={checked} onChange={() => {
-                                if (!checks[r.id]) {
-                                  const init: Record<string, boolean> = {};
-                                  CHALLENGE_RUBRIC.forEach((it) => { init[it.id] = r.scores ? (r.scores[it.id] ?? 0) > 0 : false; });
-                                  setChecks((p) => ({ ...p, [r.id]: { ...init, [item.id]: !init[item.id] } }));
-                                } else {
-                                  setChecks((p) => ({ ...p, [r.id]: { ...p[r.id], [item.id]: !p[r.id]?.[item.id] } }));
-                                }
-                              }} />
-                              <span>{item.label} <span className="text-muted-foreground">({item.points}점)</span>{item.required && <span className="text-red-500"> *필수</span>}</span>
-                            </label>
-                          );
-                        })}
-                      </div>
+                      <RubricScorer
+                        rubric={CHALLENGE_RUBRIC}
+                        levels={rowLevels(r)}
+                        passingScore={CHALLENGE_PASSING_SCORE}
+                        onChange={(itemId, lv) => setLevel(r, itemId, lv)}
+                      />
                       <input value={feedbackInput[r.id] ?? (r.feedback ?? "")} onChange={(e) => setFeedbackInput((p) => ({ ...p, [r.id]: e.target.value }))} placeholder="피드백 (선택)" className="w-full mt-3 px-3 py-2 border border-border rounded-lg" />
-                      <div className="flex justify-end mt-3">
-                        <button onClick={() => handleGrade(r.id)} disabled={saving === r.id} className="bg-primary text-white px-5 py-2 rounded-lg text-sm font-medium hover:bg-primary-dark transition disabled:opacity-50">
-                          {saving === r.id ? "저장 중..." : "채점 저장"}
-                        </button>
-                      </div>
+                      <GradeSaveButton missing={missing} saving={saving === r.id} onSave={() => handleGrade(r)} />
                     </div>
                   </div>
                 )}

@@ -22,8 +22,8 @@ const GRADES = [
   {
     grade: "3급",
     title: "AI 기초 활용",
-    description: "AI 도구 5종 이상 활용, 프롬프트 엔지니어링 기본",
-    format: "객관식 25문항 (40문항 중 랜덤)",
+    description: "AI 기본 개념·도구 활용·프롬프트·윤리 기초",
+    format: "객관식 40문항 (100문항 중 랜덤)",
     time: "60분",
     price: "19,000원",
     color: "from-primary to-secondary",
@@ -34,9 +34,9 @@ const GRADES = [
   {
     grade: "2급",
     title: "AI UI 제작",
-    description: "AI를 활용한 UI 디자인 및 프론트엔드 구현",
-    format: "실기 시험 (화면 녹화)",
-    time: "120분",
+    description: "AI 이미지·카피로 랜딩페이지를 기획·제작·배포",
+    format: "필기 + 랜딩페이지 실기",
+    time: "60분 + 120분",
     price: "29,000원",
     color: "from-purple-500 to-purple-600",
     bgLight: "bg-purple-50",
@@ -46,8 +46,8 @@ const GRADES = [
   {
     grade: "1급",
     title: "AI 풀스택 제작",
-    description: "UI/UX + 프론트엔드 + 백엔드 API 연동 완성",
-    format: "프로젝트 제출 + 코드 리뷰",
+    description: "로그인·데이터 저장까지 갖춘 웹 앱 제작·배포",
+    format: "필기 + 웹 앱 실기",
     time: "7일",
     price: "39,000원",
     color: "from-orange-500 to-orange-600",
@@ -80,7 +80,7 @@ const FEATURES = [
   {
     icon: Shield,
     title: "공신력 있는 인증",
-    description: "민간자격 등록 기반의 공식 자격증으로 AI 역량을 객관적으로 증명합니다.",
+    description: "공개된 검정기준과 채점표로 AI 역량을 객관적으로 증명합니다. (민간자격 등록 준비 중)",
     color: "text-purple-500",
     bgColor: "bg-purple-100",
   },

@@ -1,3 +1,5 @@
+import type { LeveledRubricItem } from "@/lib/rubric";
+
 /**
  * 특급 실기(AI 제품 전주기 챌린지) 데이터.
  * - 시장조사 → 기획 → 디자인 → 제작 → 디버깅·수정 → 구현완료 → 배포 → 홍보 → 홍보반응 까지
@@ -44,23 +46,57 @@ export const LIFECYCLE_STAGES: LifecycleStage[] = [
   { key: "debugFix", label: "5. 디버깅·수정", placeholder: "발견한 문제와 해결·개선 과정" },
   { key: "completion", label: "6. 구현 완료", placeholder: "완성된 기능 정리, 테스트 계정 등" },
   { key: "promotion", label: "8. 홍보", placeholder: "어떤 채널로 어떻게 알렸는지" },
-  { key: "promotionResponse", label: "9. 홍보 반응", placeholder: "방문자 수·가입·피드백·SNS 반응 등 증빙(수치/링크)" },
+  { key: "promotionResponse", label: "9. 홍보 반응", placeholder: "분석 도구 화면 캡처 링크와 수치(방문·가입·피드백), 그리고 반응을 보고 바꿀 점. 숫자의 크기가 아니라 증빙과 해석을 채점합니다." },
 ];
 
-export interface RubricItem {
-  id: string;
-  label: string;
-  points: number;
-  required?: boolean;
-}
+export type RubricItem = LeveledRubricItem;
 
-/** 특급 실기 채점표 (총 100점, 60점 이상 합격, 필수 항목 미충족 시 불합격) */
+/**
+ * 특급 실기 채점표 (총 100점, 60점 이상 합격, 필수 항목이 "미충족"이면 불합격)
+ * 항목마다 미충족(0) / 부분(배점 절반) / 충족(만점) 3단계.
+ * 홍보는 반응 "숫자의 크기"가 아니라 실행 증빙과 해석을 채점한다(운·광고비·조작 영향 차단).
+ */
 export const CHALLENGE_RUBRIC: RubricItem[] = [
-  { id: "research", label: "시장조사·기획 (이유·목표·기대효과)", points: 20 },
-  { id: "design", label: "디자인·완성도", points: 20 },
-  { id: "build", label: "제작·기술 (AI 활용)", points: 20 },
-  { id: "deploy", label: "배포·재현성 (접속 가능한 URL)", points: 15, required: true },
-  { id: "promotion", label: "홍보·홍보 반응 (시장 임팩트)", points: 25 },
+  {
+    id: "research", label: "시장조사·기획 (이유·목표·기대효과)", points: 25,
+    levels: [
+      "대상 고객·문제가 막연하고(\"모든 사람\", \"편리하게\") 근거가 없다",
+      "대상 고객·문제는 구체적이지만 근거가 추측이거나 1가지뿐이다",
+      "대상 고객·문제·경쟁 서비스 비교가 있고, 인터뷰·설문·검색량 등 근거 2가지 이상과 측정 가능한 목표가 있다",
+    ],
+  },
+  {
+    id: "design", label: "디자인·완성도", points: 20,
+    levels: [
+      "기본 템플릿 그대로이거나 핵심 기능까지 가는 흐름을 따라갈 수 없다",
+      "핵심 흐름은 따라갈 수 있지만 폰 화면 깨짐·일관성 문제가 2곳 이상 있다",
+      "처음 온 사용자가 설명 없이 핵심 기능까지 가고, PC·폰 모두 일관된다",
+    ],
+  },
+  {
+    id: "build", label: "제작·기술 (AI 활용)", points: 25,
+    levels: [
+      "핵심 기능이 동작하지 않는다",
+      "핵심 기능은 동작하지만 눈에 띄는 버그가 2개 이상이거나 AI 활용·디버깅 기록이 단편적이다",
+      "핵심 기능이 끝까지 동작하고, 디버깅·수정 기록과 AI 활용 내역(프롬프트·검증 과정)이 확인된다",
+    ],
+  },
+  {
+    id: "deploy", label: "배포·재현성 (접속 가능한 URL)", points: 15, required: true,
+    levels: [
+      "URL에 접속할 수 없다",
+      "접속되지만 테스트 계정·데모가 없어 심사자가 핵심 기능을 확인할 수 없다",
+      "접속되고, 테스트 계정·데모로 심사자가 핵심 기능을 재현할 수 있다",
+    ],
+  },
+  {
+    id: "promotion", label: "홍보 실행·반응 증빙", points: 15,
+    levels: [
+      "홍보 실행 증빙이 없거나, 봇·지인 동원 등으로 반응을 조작한 정황이 있다",
+      "1개 이상 채널에 실제 게시한 증빙(게시물 링크·캡처)은 있지만 반응 수치 증빙이 없다",
+      "게시 증빙과 분석 도구 화면(방문·가입 등)이 있고, 반응을 보고 무엇을 바꿀지 적었다 (숫자의 크기는 채점하지 않음)",
+    ],
+  },
 ];
 
 export const CHALLENGE_PASSING_SCORE = 60;

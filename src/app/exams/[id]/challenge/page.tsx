@@ -11,6 +11,7 @@ import {
   CHALLENGE_RUBRIC,
   CHALLENGE_PASSING_SCORE,
 } from "@/data/grade-special-practical";
+import { RubricGuide } from "@/components/rubric-guide";
 import { Trophy, Clock, Send, CheckCircle, Upload } from "lucide-react";
 
 type StageKey = (typeof LIFECYCLE_STAGES)[number]["key"];
@@ -199,14 +200,7 @@ export default function ChallengeExamPage() {
 
       {timedOut && <div className="bg-orange-50 border border-orange-200 rounded-xl p-3 mb-4 text-sm text-orange-700">제한 시간이 지났습니다. 지금 제출하면 <strong>시간 초과</strong>로 기록됩니다.</div>}
 
-      <div className="bg-white border border-border rounded-2xl p-5 mb-6">
-        <h3 className="font-bold mb-3">채점표 (100점, {CHALLENGE_PASSING_SCORE}점 이상 합격)</h3>
-        <ul className="space-y-1.5 text-sm">
-          {CHALLENGE_RUBRIC.map((r) => (
-            <li key={r.id} className="flex justify-between"><span>{r.label}{r.required && <span className="text-red-500"> (필수)</span>}</span><span className="font-medium text-muted-foreground">{r.points}점</span></li>
-          ))}
-        </ul>
-      </div>
+      <RubricGuide rubric={CHALLENGE_RUBRIC} passingScore={CHALLENGE_PASSING_SCORE} className="mb-6" />
 
       {/* 주제 */}
       <div className="bg-white border border-border rounded-2xl p-5 mb-4 space-y-3">

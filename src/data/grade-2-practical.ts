@@ -1,3 +1,5 @@
+import type { LeveledRubricItem } from "@/lib/rubric";
+
 /**
  * 2급 실기(AI 랜딩페이지 제작) 시험용 데이터.
  * - 주제 5종 / 와이어프레임 5종(A~E) 중 응시 시작 시 랜덤 1개씩 배정.
@@ -112,21 +114,59 @@ export interface AiUsage {
 /** 실기 합격 점수(100점 만점) */
 export const PRACTICAL_PASSING_SCORE = 60;
 
-// 2급 실기(랜딩페이지) 채점표 (총 100점, 60점 이상 합격, 필수 항목 미충족 시 불합격)
-export interface PracticalRubricItem {
-  id: string;
-  label: string;
-  points: number;
-  required?: boolean; // 필수 게이트 (미충족 시 총점과 무관하게 불합격)
-}
+// 2급 실기(랜딩페이지) 채점표 (총 100점, 60점 이상 합격, 필수 항목이 "미충족"이면 불합격)
+// 항목마다 미충족(0) / 부분(배점 절반) / 충족(만점) 3단계. 단계 기준은 levels 참고 (src/lib/rubric.ts).
+export type PracticalRubricItem = LeveledRubricItem;
 
 export const PRACTICAL_RUBRIC: PracticalRubricItem[] = [
-  { id: "deploy", label: "배포·접속 동작 (실제 볼 수 있는 주소가 정상 작동)", points: 15, required: true },
-  { id: "structure", label: "와이어프레임 구조 준수 (배정 레이아웃대로 섹션 구성)", points: 20 },
-  { id: "theme", label: "주제 적합성 (배정 주제에 맞는 콘텐츠·이미지)", points: 15 },
-  { id: "design", label: "디자인 완성도·일관성 (색상·여백·정렬, 반응형)", points: 20 },
-  { id: "copy", label: "카피·가독성 (문구 품질, 오탈자 없음)", points: 15 },
-  { id: "ai", label: "AI 활용 내역 충실도 (대화 내용·공유 링크)", points: 15 },
+  {
+    id: "deploy", label: "배포·접속 동작 (실제 볼 수 있는 주소가 정상 작동)", points: 15, required: true,
+    levels: [
+      "주소가 열리지 않거나 빈 페이지·다른 페이지가 뜬다",
+      "열리지만 깨진 이미지·죽은 링크 같은 눈에 띄는 오류가 1~2곳 있다",
+      "PC·폰에서 모두 열리고 깨진 이미지·죽은 링크가 없다",
+    ],
+  },
+  {
+    id: "structure", label: "와이어프레임 구조 준수 (배정 레이아웃대로 섹션 구성)", points: 20,
+    levels: [
+      "배정 와이어프레임의 섹션이 절반 넘게 빠졌거나 전혀 다른 구성이다",
+      "섹션 1~2개가 빠졌거나 순서·개수(아이콘 6, 상품 4 등)가 다르다",
+      "배정 와이어프레임의 섹션·순서·개수를 모두 지켰다",
+    ],
+  },
+  {
+    id: "theme", label: "주제 적합성 (배정 주제에 맞는 콘텐츠·이미지)", points: 15,
+    levels: [
+      "문구·이미지가 배정 주제와 관계없다",
+      "주제는 맞지만 자리표시 문구(Lorem ipsum 등)나 주제와 무관한 이미지가 섞여 있다",
+      "모든 문구·이미지가 배정 주제에 맞는다",
+    ],
+  },
+  {
+    id: "design", label: "디자인 완성도·일관성 (색상·여백·정렬, 반응형)", points: 20,
+    levels: [
+      "폰 폭(390px)에서 가로 스크롤·요소 겹침이 생기거나, 섹션마다 색·글꼴이 제각각이다",
+      "폰에서 깨지지는 않지만 여백·정렬이 어긋난 곳이 3곳 이상이거나 강조색이 3개를 넘는다",
+      "PC·폰 모두 정렬·여백이 고르고 색·글꼴 규칙이 페이지 전체에서 일관된다",
+    ],
+  },
+  {
+    id: "copy", label: "카피·가독성 (문구 품질, 오탈자 없음)", points: 15,
+    levels: [
+      "오탈자가 4개 이상이거나, 첫 화면만 보고 무슨 제품인지 알 수 없다",
+      "오탈자가 1~3개이거나, 헤드라인·CTA 중 하나가 모호하다",
+      "오탈자가 없고, 헤드라인이 고객 혜택을 말하며 CTA가 할 행동을 분명히 알려 준다",
+    ],
+  },
+  {
+    id: "ai", label: "AI 활용 내역 충실도 (대화 내용·공유 링크)", points: 15,
+    levels: [
+      "AI 사용 내역이 없거나 공유 링크가 열리지 않는다",
+      "내역은 있지만 1개 작업뿐이거나, 결과물과 어떻게 이어지는지 확인되지 않는다",
+      "이미지·카피·코드 중 2개 이상 작업의 프롬프트와 수정 과정이 링크로 확인된다",
+    ],
+  },
 ];
 
 export const PRACTICAL_RUBRIC_TOTAL = PRACTICAL_RUBRIC.reduce((s, r) => s + r.points, 0); // 100

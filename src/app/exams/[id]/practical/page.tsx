@@ -11,7 +11,10 @@ import {
   type PracticalTheme,
   type PracticalWireframe,
   type AiUsage,
+  PRACTICAL_RUBRIC,
+  PRACTICAL_PASSING_SCORE,
 } from "@/data/grade-2-practical";
+import { RubricGuide } from "@/components/rubric-guide";
 import WireframePreview from "@/components/wireframe-preview";
 import { Layout, Upload, FileArchive, CheckCircle, Send, Plus, Trash2 } from "lucide-react";
 
@@ -271,6 +274,7 @@ export default function PracticalExamPage() {
             <p>• 제작에 사용한 <strong>AI 대화 내용과 공유 링크</strong>를 (여러 개) 작성합니다.</p>
             <p className="text-orange-600">• 실기는 수동 채점이며 <strong>제출일 + 15일 후 오후 1시</strong>에 발표됩니다.</p>
           </div>
+          <RubricGuide rubric={PRACTICAL_RUBRIC} passingScore={PRACTICAL_PASSING_SCORE} className="mb-8 text-left" />
           <button onClick={startExam} className="bg-primary text-white px-10 py-4 rounded-xl font-bold text-lg hover:bg-primary-dark transition shadow-md">
             시험 시작 (랜덤 배정)
           </button>

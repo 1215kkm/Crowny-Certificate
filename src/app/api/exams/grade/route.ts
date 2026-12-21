@@ -41,16 +41,17 @@ export async function POST(request: Request) {
     const certTypeDoc = await adminDb.collection("certificateTypes").doc(examData.certificateTypeId).get();
     const passingScore = certTypeDoc.exists ? (certTypeDoc.data()!.passingScore ?? 70) : 70;
 
-    // 총점 계산
-    const questionsSnapshot = await adminDb
-      .collection("exams")
-      .doc(examId)
-      .collection("questions")
-      .get();
+    // 총점 계산 — 문제 은행 전체가 아니라 이 응시자에게 실제 출제된 문항(답안 문서가 있는 문항)만 더한다.
+    // (은행 100문항 중 40문항 출제 시 은행 전체로 나누면 만점도 40%가 되는 문제 방지)
+    const [questionsSnapshot, answersSnapshot] = await Promise.all([
+      adminDb.collection("exams").doc(examId).collection("questions").get(),
+      adminDb.collection("examSubmissions").doc(submissionId).collection("answers").get(),
+    ]);
+    const servedIds = new Set(answersSnapshot.docs.map((d) => d.id));
 
     let totalPoints = 0;
     questionsSnapshot.docs.forEach((doc) => {
-      totalPoints += doc.data().points || 0;
+      if (servedIds.size === 0 || servedIds.has(doc.id)) totalPoints += doc.data().points || 0;
     });
 
     // 개별 답안 점수 업데이트
